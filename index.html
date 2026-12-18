@@ -1382,6 +1382,25 @@
 
     window.addEventListener('resize', notifyParentResize);
     window.addEventListener('load', notifyParentResize);
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function handleGatewaySubmit(event) {
+      event.preventDefault();
+      const nama = document.getElementById('inputNama').value.trim();
+      const nik = document.getElementById('inputNik').value.trim();
+      const errBanner = document.getElementById('gatewayError');
+      if (!nama || !nik) {
+        errBanner.style.display = 'block';
+        sfxWrong();
+        notifyParentResize();
+        return;
+      }
+      errBanner.style.display = 'none';
       state.name = nama;
       state.nik = nik;
       document.getElementById('briefUserName').textContent = nama;
@@ -1470,11 +1489,6 @@
       sfxClick();
       document.getElementById('qHint').classList.toggle('visible');
       notifyParentResize();
-    }
-
-    function toggleHint() {
-      sfxClick();
-      document.getElementById('qHint').classList.toggle('visible');
     }
 
     function showToast(icon, title, desc) {
