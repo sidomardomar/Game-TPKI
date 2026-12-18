@@ -32,8 +32,14 @@
     }
 
     html, body {
+      margin: 0;
+      padding: 0;
       width: 100%;
-      min-height: 100vh;
+      height: auto !important;
+      min-height: 100% !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      -webkit-overflow-scrolling: touch;
       background-color: var(--bg-dark);
       background-image:
         radial-gradient(circle at 15% 10%, rgba(239, 68, 68, 0.08), transparent 35%),
@@ -42,9 +48,18 @@
       color: var(--text-main);
       font-family: var(--font-sans);
       line-height: 1.5;
-      overflow-x: hidden;
-      overflow-y: auto;
       -webkit-font-smoothing: antialiased;
+    }
+
+    .app-wrapper {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px 16px 64px 16px;
+      display: flex;
+      flex-direction: column;
+      height: auto;
+      overflow: visible;
     }
 
     .app-wrapper {
@@ -99,6 +114,7 @@
     .screen {
       display: none;
       width: 100%;
+      padding-bottom: 60px;
       animation: fadeIn 0.35s ease;
     }
     .screen.active {
@@ -623,68 +639,26 @@
 
     /* Dynamic Closing Banner */
     .closing-banner {
-      border-radius: var(--radius-lg);
-      padding: 20px 18px;
-      text-align: center;
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
       margin-bottom: 18px;
-      border: 2px solid var(--border-glow);
-      background: var(--bg-card-elevated);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      text-align: center;
+      border: 2px solid var(--accent-green);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(6, 182, 212, 0.1));
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
-    .closing-banner.tier-master {
-      border-color: var(--accent-green);
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(15, 23, 42, 0.92));
+    .closing-banner-icon {
+      font-size: 2rem;
+      margin-bottom: 6px;
     }
-    .closing-banner.tier-ready {
-      border-color: var(--accent-cyan);
-      background: linear-gradient(135deg, rgba(6, 182, 212, 0.18), rgba(15, 23, 42, 0.92));
-    }
-    .closing-banner.tier-caution {
-      border-color: var(--accent-amber);
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(15, 23, 42, 0.92));
-    }
-    .closing-banner.tier-refresher {
-      border-color: var(--accent-red);
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.18), rgba(15, 23, 42, 0.92));
-    }
-    .closing-tier-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 14px;
-      border-radius: 999px;
-      font-size: 0.78rem;
+    .closing-banner-tier {
+      font-size: 0.8rem;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin-bottom: 10px;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
     }
-    .tier-master .closing-tier-badge {
-      background: rgba(16, 185, 129, 0.22);
-      color: #6ee7b7;
-      border: 1px solid var(--accent-green);
-    }
-    .tier-ready .closing-tier-badge {
-      background: rgba(6, 182, 212, 0.22);
-      color: #67e8f9;
-      border: 1px solid var(--accent-cyan);
-    }
-    .tier-caution .closing-tier-badge {
-      background: rgba(245, 158, 11, 0.22);
-      color: #fcd34d;
-      border: 1px solid var(--accent-amber);
-    }
-    .tier-refresher .closing-tier-badge {
-      background: rgba(239, 68, 68, 0.22);
-      color: #fca5a5;
-      border: 1px solid var(--accent-red);
-    }
-    .closing-icon {
-      font-size: 2.2rem;
-      line-height: 1;
-      margin-bottom: 8px;
-    }
-    .closing-message {
+    .closing-banner-text {
       font-size: 1.05rem;
       font-weight: 700;
       color: #f8fafc;
@@ -918,10 +892,12 @@
           <div id="resBadgesGrid" class="badge-preview-grid"></div>
         </div>
 
-        <div id="closingBanner" class="closing-banner tier-ready">
-          <div id="closingIcon" class="closing-icon">🏁</div>
-          <div id="closingTierBadge" class="closing-tier-badge">Road Ready</div>
-          <p id="closingMessage" class="closing-message">Hati-hati di jalan, Pengemudi handal!</p>
+        <div id="closingBanner" class="closing-banner">
+          <div id="closingBannerIcon" class="closing-banner-icon">🏁</div>
+          <div id="closingBannerTier" class="closing-banner-tier">Fleet Master</div>
+          <div id="closingBannerText" class="closing-banner-text">
+            Luar biasa! Insting keselamatanmu setajam pro—hati-hati di jalan, Pengemudi handal!
+          </div>
         </div>
 
         <div style="margin-top: 20px;">
@@ -1385,27 +1361,27 @@
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       document.getElementById(id).classList.add('active');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      notifyParentResize();
     }
 
-    function formatTime(sec) {
-      const m = String(Math.floor(sec / 60)).padStart(2, '0');
-      const s = String(sec % 60).padStart(2, '0');
-      return `${m}:${s}`;
+    function notifyParentResize() {
+      const send = () => {
+        try {
+          const height = Math.max(
+            document.body.scrollHeight,
+            document.documentElement.scrollHeight
+          );
+          window.parent.postMessage({ type: 'resize', height }, '*');
+        } catch (err) {
+          // Safe fallback if standalone
+        }
+      };
+      requestAnimationFrame(send);
+      setTimeout(send, 250);
     }
 
-    function handleGatewaySubmit(e) {
-      e.preventDefault();
-      initAudio();
-      const nama = document.getElementById('inputNama').value.trim();
-      const nik = document.getElementById('inputNik').value.trim();
-      const err = document.getElementById('gatewayError');
-
-      if (!nama || !nik) {
-        err.style.display = 'block';
-        sfxWrong();
-        return;
-      }
-      err.style.display = 'none';
+    window.addEventListener('resize', notifyParentResize);
+    window.addEventListener('load', notifyParentResize);
       state.name = nama;
       state.nik = nik;
       document.getElementById('briefUserName').textContent = nama;
@@ -1487,6 +1463,13 @@
       });
 
       updateHud();
+      notifyParentResize();
+    }
+
+    function toggleHint() {
+      sfxClick();
+      document.getElementById('qHint').classList.toggle('visible');
+      notifyParentResize();
     }
 
     function toggleHint() {
@@ -1566,6 +1549,7 @@
 
       updateHud();
       checkMidBadges();
+      notifyParentResize();
     }
 
     function nextQuestion() {
@@ -1623,34 +1607,41 @@
       chip.className = `status-chip ${statusClass}`;
       document.getElementById('resReinforcement').textContent = msg;
 
-      // Dynamic Closing Banner based on exact number of correct answers
-      const closingBanner = document.getElementById('closingBanner');
-      const closingIcon = document.getElementById('closingIcon');
-      const closingTierBadge = document.getElementById('closingTierBadge');
-      const closingMessage = document.getElementById('closingMessage');
+      // Dynamic Closing Banner based on correct answer count
+      let bannerIcon = '🏁';
+      let bannerTier = 'Pit Stop Refresher';
+      let bannerColor = '#ef4444';
+      let bannerBg = 'linear-gradient(135deg, rgba(239, 68, 68, 0.16), rgba(245, 158, 11, 0.08))';
+      let bannerText = 'Waktunya pit stop! Ulangi alur pra-start dan cek motor agar armada tetap aman di lapangan.';
 
-      closingBanner.classList.remove('tier-master', 'tier-ready', 'tier-caution', 'tier-refresher');
       if (correctCount >= 9) {
-        closingBanner.classList.add('tier-master');
-        closingIcon.textContent = '🏆';
-        closingTierBadge.textContent = 'Fleet Master (9–10 Benar)';
-        closingMessage.textContent = 'Luar biasa! Insting keselamatanmu setajam pro—hati-hati di jalan, Pengemudi handal!';
+        bannerIcon = '🏆';
+        bannerTier = 'Fleet Master';
+        bannerColor = '#10b981';
+        bannerBg = 'linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.12))';
+        bannerText = 'Luar biasa! Insting keselamatanmu setajam pro—hati-hati di jalan, Pengemudi handal!';
       } else if (correctCount >= 7) {
-        closingBanner.classList.add('tier-ready');
-        closingIcon.textContent = '🛡️';
-        closingTierBadge.textContent = 'Road Ready (7–8 Benar)';
-        closingMessage.textContent = 'Solid! Dasar perawatan dan keputusanmu sudah aman—hati-hati di jalan, Pengemudi handal!';
+        bannerIcon = '✅';
+        bannerTier = 'Road Ready';
+        bannerColor = '#06b6d4';
+        bannerBg = 'linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(16, 185, 129, 0.1))';
+        bannerText = 'Solid! Dasar perawatan dan keputusanmu sudah aman—hati-hati di jalan, Pengemudi handal!';
       } else if (correctCount >= 5) {
-        closingBanner.classList.add('tier-caution');
-        closingIcon.textContent = '⚠️';
-        closingTierBadge.textContent = 'Caution Zone (5–6 Benar)';
-        closingMessage.textContent = 'Hampir pas! Cek ulang poin suhu dan rem sebelum gas pol—tetap waspada dan hati-hati di jalan!';
-      } else {
-        closingBanner.classList.add('tier-refresher');
-        closingIcon.textContent = '🔧';
-        closingTierBadge.textContent = 'Pit Stop Refresher (0–4 Benar)';
-        closingMessage.textContent = 'Waktunya pit stop! Ulangi alur pra-start dan cek motor agar armada tetap aman di lapangan.';
+        bannerIcon = '⚠️';
+        bannerTier = 'Caution Zone';
+        bannerColor = '#f59e0b';
+        bannerBg = 'linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(239, 68, 68, 0.08))';
+        bannerText = 'Hampir pas! Cek ulang poin suhu dan rem sebelum gas pol—tetap waspada dan hati-hati di jalan!';
       }
+
+      const closingBanner = document.getElementById('closingBanner');
+      closingBanner.style.borderColor = bannerColor;
+      closingBanner.style.background = bannerBg;
+      document.getElementById('closingBannerIcon').textContent = bannerIcon;
+      const tierEl = document.getElementById('closingBannerTier');
+      tierEl.textContent = `${bannerTier} • ${correctCount}/10 Benar`;
+      tierEl.style.color = bannerColor;
+      document.getElementById('closingBannerText').textContent = bannerText;
 
       // Badges Showcase
       const badgesGrid = document.getElementById('resBadgesGrid');
@@ -1692,6 +1683,7 @@
       });
 
       showScreen('screenResult');
+      notifyParentResize();
     }
   </script>
 </body>
