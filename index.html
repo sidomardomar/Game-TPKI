@@ -1340,8 +1340,33 @@
       badges: new Set(),
       startTime: 0,
       elapsedSec: 0,
-      timerInterval: null
+      timerInterval: null,
+      questions: []
     };
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function prepareQuestions() {
+      return QUESTIONS.map(q => {
+        const indexedOptions = q.options.map((text, idx) => ({
+          text,
+          isCorrect: idx === q.correct
+        }));
+        const shuffled = shuffleArray(indexedOptions);
+        return {
+          ...q,
+          options: shuffled.map(o => o.text),
+          correct: shuffled.findIndex(o => o.isCorrect)
+        };
+      });
+    }
 
     const BADGE_DEFS = [
       { id: 'rookie', icon: '🔧', title: 'Rookie Inspector', desc: 'Tuntaskan 5 skenario Mudah' },
@@ -1352,7 +1377,10 @@
 
     function showScreen(id) {
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-      document.getElementById(id).classList.add('active');
+      const target = document.getElementById(id);
+      if (target) {
+        target.classList.add('active');
+      }
       const wrapper = document.querySelector('.app-wrapper');
       if (wrapper) {
         wrapper.scrollTop = 0;
@@ -1417,6 +1445,7 @@
       state.badges = new Set();
       state.startTime = Date.now();
       state.elapsedSec = 0;
+      state.questions = prepareQuestions();
 
       document.getElementById('hudName').textContent = state.name;
       document.getElementById('hudNik').textContent = state.nik;
@@ -1434,19 +1463,20 @@
     }
 
     function updateHud() {
-      const total = QUESTIONS.length;
+      const total = state.questions.length || QUESTIONS.length;
       const done = state.answers.length;
       const pct = Math.round((done / total) * 100);
       document.getElementById('hudScore').textContent = state.score;
       document.getElementById('hudIntegrity').textContent = `${state.integrity}%`;
       document.getElementById('hudProgressPct').textContent = `${pct}% Selesai`;
       document.getElementById('hudProgressFill').style.width = `${pct}%`;
-      const q = QUESTIONS[state.currentIdx] || QUESTIONS[QUESTIONS.length - 1];
+      const qList = state.questions.length ? state.questions : QUESTIONS;
+      const q = qList[state.currentIdx] || qList[qList.length - 1];
       document.getElementById('hudPhaseLabel').textContent = q.phase;
     }
 
     function renderQuestion() {
-      const q = QUESTIONS[state.currentIdx];
+      const q = state.questions[state.currentIdx];
       document.getElementById('qNumber').textContent = state.currentIdx + 1;
       document.getElementById('qPhaseTag').textContent = q.phase;
       const diffTag = document.getElementById('qDiffTag');
@@ -1519,7 +1549,7 @@
     }
 
     function selectOption(chosenIdx) {
-      const q = QUESTIONS[state.currentIdx];
+      const q = state.questions[state.currentIdx];
       const buttons = document.querySelectorAll('#qOptions .option-btn');
       buttons.forEach(b => (b.disabled = true));
 
@@ -1553,7 +1583,7 @@
       document.getElementById('debriefText').textContent = q.explanation;
 
       const nextBtn = document.getElementById('nextBtn');
-      nextBtn.textContent = state.currentIdx === QUESTIONS.length - 1
+      nextBtn.textContent = state.currentIdx === state.questions.length - 1
         ? '🏁 LIHAT SHIFT REPORT & HASIL AKHIR'
         : 'LANJUT KE SKENARIO BERIKUTNYA ➜';
 
@@ -1564,7 +1594,7 @@
 
     function nextQuestion() {
       sfxClick();
-      if (state.currentIdx < QUESTIONS.length - 1) {
+      if (state.currentIdx < state.questions.length - 1) {
         state.currentIdx++;
         renderQuestion();
       } else {
@@ -1673,7 +1703,7 @@
       const reviewList = document.getElementById('resReviewList');
       reviewList.innerHTML = '';
       state.answers.forEach((ans, idx) => {
-        const q = QUESTIONS.find(item => item.id === ans.qId);
+        const q = state.questions.find(item => item.id === ans.qId);
         const el = document.createElement('div');
         el.className = `review-item ${ans.isCorrect ? 'ok' : 'err'}`;
         el.innerHTML = `
