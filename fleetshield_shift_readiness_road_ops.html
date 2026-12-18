@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FleetShield: Shift Readiness & Road Ops</title>
+  <style>
+    /* Reset & Base Theme - Automotive Carbon Cockpit */
+    :root {
+      --bg-dark: #0f1218;
+      --bg-card: #181d27;
+      --bg-card-elevated: #202736;
+      --border-metal: #2d3648;
+      --border-glow: #3f4c66;
+      --text-main: #f3f6fb;
+      --text-muted: #9aa6be;
+      --accent-red: #ef4444;
+      --accent-amber: #f59e0b;
+      --accent-cyan: #06b6d4;
+      --accent-green: #10b981;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(239, 68, 68, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 90%, rgba(6, 182, 212, 0.08), transparent 35%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0, rgba(255,255,255,0.015) 2px, transparent 2px, transparent 8px);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-wrapper {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Typography Helpers */
+    .brand-title {
+      font-size: clamp(1.5rem, 4vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #ffffff 0%, #93c5fd 50%, #06b6d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-metal);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    .card-header-accent {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      background: linear-gradient(90deg, var(--accent-red), var(--accent-amber), var(--accent-cyan));
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      width: 100%;
+      animation: fadeIn 0.35s ease;
+    }
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Top HUD */
+    .hud-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(15, 18, 24, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-metal);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hud-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hud-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+
+    .hud-pill {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-metal);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .hud-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #0b0e14;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-metal);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green));
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .progress-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.12s ease, background 0.2s ease, box-shadow 0.2s ease;
+      text-align: center;
+      min-height: 44px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-red), #b91c1c);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.35);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #f87171, #dc2626);
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, var(--accent-cyan), #0e7490);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.28);
+    }
+    .btn-cyan:hover {
+      background: linear-gradient(135deg, #22d3ee, #0891b2);
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, var(--accent-green), #047857);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-outline {
+      background: var(--bg-card-elevated);
+      color: var(--text-main);
+      border-color: var(--border-glow);
+    }
+    .btn-outline:hover {
+      background: #2a3346;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      min-height: 36px;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .form-input {
+      width: 100%;
+      padding: 13px 14px;
+      background: #0d1118;
+      border: 1px solid var(--border-glow);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-input:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2);
+    }
+
+    .error-banner {
+      display: none;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid var(--accent-red);
+      color: #fecaca;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+    }
+
+    /* Gateway Header */
+    .gateway-hero {
+      text-align: center;
+      padding: 12px 0 20px;
+    }
+    .logo-badge {
+      width: 74px;
+      height: 74px;
+      margin: 0 auto 14px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #1f2937, #0f172a);
+      border: 2px solid var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 24px rgba(6, 182, 212, 0.25);
+    }
+
+    /* Briefing Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 640px) {
+      .grid-2 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .badge-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    @media (min-width: 640px) {
+      .badge-preview-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .badge-card {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-metal);
+      border-radius: var(--radius-md);
+      padding: 12px 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge-card.unlocked {
+      border-color: var(--accent-amber);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.14), var(--bg-card-elevated));
+    }
+    .badge-icon {
+      font-size: 1.7rem;
+      line-height: 1;
+    }
+    .badge-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .badge-desc {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    /* Question Area */
+    .phase-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(6, 182, 212, 0.14);
+      color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.4);
+    }
+    .diff-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .diff-easy {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .diff-hard {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .visual-stage {
+      width: 100%;
+      background: #0d1118;
+      border: 1px solid var(--border-metal);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin: 14px 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 150px;
+    }
+    .visual-stage svg {
+      width: 100%;
+      max-width: 440px;
+      height: auto;
+      display: block;
+    }
+
+    .story-box {
+      background: rgba(255, 255, 255, 0.03);
+      border-left: 4px solid var(--accent-amber);
+      padding: 12px 14px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      margin-bottom: 14px;
+      font-size: 0.92rem;
+      color: #dbe4f3;
+    }
+
+    .question-text {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: #ffffff;
+    }
+
+    .hint-box {
+      display: none;
+      margin-top: 10px;
+      margin-bottom: 14px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px dashed var(--accent-amber);
+      color: #fde68a;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+    }
+    .hint-box.visible {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-glow);
+      color: var(--text-main);
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      transition: background 0.18s, border-color 0.18s, transform 0.1s;
+    }
+    .option-btn:hover:not(:disabled) {
+      background: #273044;
+      border-color: var(--accent-cyan);
+    }
+    .option-btn:disabled {
+      cursor: default;
+    }
+    .option-key {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #121722;
+      border: 1px solid var(--border-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.82rem;
+      color: var(--accent-cyan);
+    }
+    .option-btn.correct {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--accent-green);
+    }
+    .option-btn.correct .option-key {
+      background: var(--accent-green);
+      color: #062118;
+      border-color: var(--accent-green);
+    }
+    .option-btn.wrong {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--accent-red);
+    }
+    .option-btn.wrong .option-key {
+      background: var(--accent-red);
+      color: #fff;
+      border-color: var(--accent-red);
+    }
+
+    /* Micro-debrief */
+    .debrief-panel {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-glow);
+      background: #121722;
+    }
+    .debrief-panel.visible {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+    .debrief-panel.is-correct {
+      border-color: var(--accent-green);
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .debrief-panel.is-wrong {
+      border-color: var(--accent-red);
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    /* Toast Notification for Badges */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      width: calc(100% - 32px);
+      max-width: 420px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .toast {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 2px solid var(--accent-amber);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+      animation: slideUp 0.35s ease;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Results Screen */
+    .result-hero {
+      text-align: center;
+      padding: 18px 10px;
+    }
+    .score-ring {
+      width: 140px;
+      height: 140px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: conic-gradient(var(--accent-green) 0deg, #242d3e 0deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 28px rgba(0, 0, 0, 0.5);
+    }
+    .score-ring-inner {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .score-number {
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .status-chip {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 8px;
+    }
+    .status-passed {
+      background: rgba(16, 185, 129, 0.2);
+    .lms-status-msg {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid var(--accent-cyan);
+      color: #a5f3fc;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    /* Dynamic Closing Banner */
+    .closing-banner {
+      border-radius: var(--radius-lg);
+      padding: 20px 18px;
+      text-align: center;
+      margin-bottom: 18px;
+      border: 2px solid var(--border-glow);
+      background: var(--bg-card-elevated);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+    .closing-banner.tier-master {
+      border-color: var(--accent-green);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(15, 23, 42, 0.92));
+    }
+    .closing-banner.tier-ready {
+      border-color: var(--accent-cyan);
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.18), rgba(15, 23, 42, 0.92));
+    }
+    .closing-banner.tier-caution {
+      border-color: var(--accent-amber);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(15, 23, 42, 0.92));
+    }
+    .closing-banner.tier-refresher {
+      border-color: var(--accent-red);
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.18), rgba(15, 23, 42, 0.92));
+    }
+    .closing-tier-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+    .tier-master .closing-tier-badge {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border: 1px solid var(--accent-green);
+    }
+    .tier-ready .closing-tier-badge {
+      background: rgba(6, 182, 212, 0.22);
+      color: #67e8f9;
+      border: 1px solid var(--accent-cyan);
+    }
+    .tier-caution .closing-tier-badge {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+      border: 1px solid var(--accent-amber);
+    }
+    .tier-refresher .closing-tier-badge {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      border: 1px solid var(--accent-red);
+    }
+    .closing-icon {
+      font-size: 2.2rem;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .closing-message {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- Persistent Top HUD (visible during gameplay) -->
+    <header id="hudBar" class="hud-bar" style="display: none;">
+      <div class="hud-top-row">
+        <div class="hud-user">
+          <span class="hud-pill" style="border-color: var(--accent-cyan);">
+            <span>👤</span>
+            <span id="hudName">Peserta</span> (<span id="hudNik">-</span>)
+          </span>
+        </div>
+        <div class="hud-metrics">
+          <span class="hud-pill" title="Readiness Score">
+            <span style="color: var(--accent-green);">★</span>
+            <span>Skor: <strong id="hudScore">0</strong></span>
+          </span>
+          <span class="hud-pill" title="Asset Integrity">
+            <span style="color: var(--accent-amber);">🛡️</span>
+            <span>Integritas: <strong id="hudIntegrity">100%</strong></span>
+          </span>
+          <span class="hud-pill" title="Timer">
+            <span style="color: var(--accent-cyan);">⏱</span>
+            <span id="hudTimer">00:00</span>
+          </span>
+          <button id="bgmToggleBtn" type="button" class="btn btn-outline btn-sm" onclick="toggleBgm()">
+            🔊 BGM ON
+          </button>
+        </div>
+      </div>
+      <div>
+        <div class="progress-label-row">
+          <span id="hudPhaseLabel">Fase 1: Pre-Start Mobil</span>
+          <span id="hudProgressPct">0% Selesai</span>
+        </div>
+        <div class="progress-track">
+          <div id="hudProgressFill" class="progress-fill"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: THE GATEWAY -->
+    <section id="screenGateway" class="screen active">
+      <div class="card">
+        <div class="card-header-accent"></div>
+        <div class="gateway-hero">
+          <div class="logo-badge" aria-hidden="true">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12l2 2 4-4" stroke="#10b981" stroke-width="2.5"/>
+            </svg>
+          </div>
+          <h1 class="brand-title">FleetShield: Shift Readiness & Road Ops</h1>
+          <p class="subtitle" style="margin-top: 6px;">Simulasi Gamifikasi Kesiapan Armada &amp; Keselamatan Berkendara Operasional</p>
+        </div>
+
+        <div id="gatewayError" class="error-banner">
+          Mohon lengkapi <strong>Nama Pengemudi</strong> dan <strong>NIK Pengemudi</strong> terlebih dahulu sebelum memasuki briefing misi.
+        </div>
+
+        <form id="gatewayForm" onsubmit="handleGatewaySubmit(event)">
+          <div class="form-group">
+            <label for="inputNama" class="form-label">Nama Pengemudi</label>
+            <input id="inputNama" type="text" class="form-input" placeholder="Contoh: Budi Santoso" autocomplete="name" />
+          </div>
+          <div class="form-group">
+            <label for="inputNik" class="form-label">NIK Pengemudi</label>
+            <input id="inputNik" type="text" class="form-input" placeholder="Contoh: 20260412" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">
+            <span>🏁</span> MASUK KE MISSION BRIEFING
+          </button>
+        </form>
+      </div>
+      <div class="footer-note">Education &amp; Training Dept. © 2026</div>
+    </section>
+
+    <!-- SCREEN 2: MISSION BRIEFING -->
+    <section id="screenBriefing" class="screen">
+      <div class="card">
+        <div class="card-header-accent"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <span class="phase-tag">🚦 MISSION BRIEFING</span>
+          <span class="hud-pill">Koordinator: <strong id="briefUserName">-</strong></span>
+        </div>
+
+        <div style="background: rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.45); border-radius:12px; padding:14px; margin-bottom:16px;">
+          <h2 style="font-size:1.05rem; color:#fca5a5; margin-bottom:6px;">⚡ MENGAPA 5 MENIT INSPEKSI ITU KRUSIAL? </h2>
+          <p style="font-size:0.92rem; color:#e2e8f0;">
+            Tahukah Anda? Sebagian besar insiden <em>overheat</em>, mogok di jalan, hingga kecelakaan armada operasional berawal dari <strong>tanda bahaya kecil yang diabaikan sebelum mesin dinyalakan</strong>. Lima menit inspeksi Anda hari ini bukan sekadar rutinitas—melainkan pelindung nyawa pengemudi, kelancaran operasional, dan aset perusahaan.
+          </p>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 16px;">
+          <div style="background: var(--bg-card-elevated); border:1px solid var(--border-metal); border-radius:12px; padding:14px;">
+            <h3 style="font-size:0.95rem; color: var(--accent-cyan); margin-bottom:8px;">🎯 Mission Objectives</h3>
+            <ul style="padding-left: 18px; font-size:0.88rem; color:#d8e1f0; display:flex; flex-direction:column; gap:6px;">
+              <li>Selesaikan <strong>10 skenario kasus nyata</strong> (5 Mudah + 5 Sulit).</li>
+              <li>Kuasai 4 fase: <strong>Pre-Start Mobil</strong>, <strong>Post-Start &amp; Dash</strong>, <strong>Road Ops</strong>, dan <strong>Motor Care</strong>.</li>
+              <li>Raih skor akhir minimal <strong>80</strong> untuk status <em>Ready for Dispatch</em>.</li>
+            </ul>
+          </div>
+          <div style="background: var(--bg-card-elevated); border:1px solid var(--border-metal); border-radius:12px; padding:14px;">
+            <h3 style="font-size:0.95rem; color: var(--accent-amber); margin-bottom:8px;">📜 Peraturan Permainan</h3>
+            <ul style="padding-left: 18px; font-size:0.88rem; color:#d8e1f0; display:flex; flex-direction:column; gap:6px;">
+              <li>Jawaban benar: <strong>+10 poin</strong> Readiness Score.</li>
+              <li>Jawaban salah menurunkan <strong>Asset Integrity</strong> (risiko kerusakan unit).</li>
+              <li>Gunakan tombol <strong>Hint Pengerjaan</strong> jika butuh petunjuk teknis.</li>
+              <li>BGM balapan (racing) &amp; SFX aktif via tombol mute/unmute di HUD.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 18px;">
+          <h3 style="font-size:0.92rem; text-transform:uppercase; letter-spacing:0.04em; color: var(--text-muted);">🏆 Lencana yang Bisa Diraih</h3>
+          <div class="badge-preview-grid">
+            <div class="badge-card">
+              <div class="badge-icon">🔧</div>
+              <div class="badge-title">Rookie Inspector</div>
+              <div class="badge-desc">Tuntaskan 5 skenario Mudah</div>
+            </div>
+            <div class="badge-card">
+              <div class="badge-icon">🏎️</div>
+              <div class="badge-title">Master Coordinator</div>
+              <div class="badge-desc">Tuntaskan 5 skenario Sulit</div>
+            </div>
+            <div class="badge-card">
+              <div class="badge-icon">🛡️</div>
+              <div class="badge-title">Zero Breakdown</div>
+              <div class="badge-desc">Integritas Aset ≥ 80%</div>
+            </div>
+            <div class="badge-card">
+              <div class="badge-icon">👑</div>
+              <div class="badge-title">Fleet Champion</div>
+              <div class="badge-desc">Skor Akhir ≥ 90</div>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-full" onclick="startMission()" style="font-size:1.02rem; padding:15px;">
+          <span>🔑</span> MULAI INSPEKSI &amp; START ENGINE
+        </button>
+      </div>
+      <div class="footer-note">Education &amp; Training Dept. © 2026</div>
+    </section>
+
+    <!-- SCREEN 3: CORE EXECUTION (GAMEPLAY) -->
+    <section id="screenGame" class="screen">
+      <div class="card">
+        <div class="card-header-accent"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="qPhaseTag" class="phase-tag">Fase 1</span>
+            <span id="qDiffTag" class="diff-tag diff-easy">Mudah</span>
+          </div>
+          <span style="font-size:0.82rem; font-weight:700; color: var(--text-muted);">
+            Skenario <span id="qNumber">1</span> / 10
+          </span>
+        </div>
+
+        <div id="qVisual" class="visual-stage"></div>
+
+        <div id="qStory" class="story-box"></div>
+
+        <div id="qText" class="question-text"></div>
+
+        <div style="margin-bottom: 12px;">
+          <button id="hintToggleBtn" type="button" class="btn btn-outline btn-sm" onclick="toggleHint()">
+            💡 Hint Pengerjaan
+          </button>
+          <div id="qHint" class="hint-box"></div>
+        </div>
+
+        <div id="qOptions" class="options-list"></div>
+
+        <div id="debriefPanel" class="debrief-panel">
+          <div id="debriefTitle" style="font-weight:800; font-size:1rem; margin-bottom:6px;"></div>
+          <p id="debriefText" style="font-size:0.9rem; color:#e2e8f0; margin-bottom:12px;"></p>
+          <button id="nextBtn" type="button" class="btn btn-cyan btn-full" onclick="nextQuestion()">
+            LANJUT KE SKENARIO BERIKUTNYA ➜
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: POST-ACTION DEBRIEF (RESULTS) -->
+    <section id="screenResult" class="screen">
+      <div class="card">
+        <div class="card-header-accent"></div>
+        <div class="result-hero">
+          <div id="scoreRing" class="score-ring">
+            <div class="score-ring-inner">
+              <div id="resScore" class="score-number">0</div>
+              <div style="font-size:0.72rem; color: var(--text-muted); font-weight:700;">SKOR AKHIR</div>
+            </div>
+          </div>
+          <h2 style="font-size:1.35rem; font-weight:800;">Shift Report: <span id="resName">-</span></h2>
+          <p class="subtitle">NIK: <span id="resNik">-</span></p>
+          <div id="resStatusChip" class="status-chip status-passed">PASSED</div>
+        </div>
+
+        <div id="resReinforcement" style="background: rgba(255,255,255,0.04); border:1px solid var(--border-glow); border-radius:12px; padding:14px; text-align:center; font-size:0.94rem; margin-bottom:14px;"></div>
+
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-box-label">Jawaban Benar</div>
+            <div id="resCorrect" class="stat-box-value" style="color: var(--accent-green);">0/10</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Integritas Aset</div>
+            <div id="resIntegrity" class="stat-box-value" style="color: var(--accent-amber);">100%</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Durasi Shift</div>
+            <div id="resDuration" class="stat-box-value" style="color: var(--accent-cyan);">00:00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Lencana Diraih</div>
+            <div id="resBadgeCount" class="stat-box-value" style="color: #fde047;">0/4</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 18px;">
+          <h3 style="font-size:0.92rem; text-transform:uppercase; color: var(--text-muted); margin-bottom:8px;">🏆 Showcase Lencana</h3>
+          <div id="resBadgesGrid" class="badge-preview-grid"></div>
+        </div>
+
+        <div id="closingBanner" class="closing-banner tier-ready">
+          <div id="closingIcon" class="closing-icon">🏁</div>
+          <div id="closingTierBadge" class="closing-tier-badge">Road Ready</div>
+          <p id="closingMessage" class="closing-message">Hati-hati di jalan, Pengemudi handal!</p>
+        </div>
+
+        <div style="margin-top: 20px;">
+          <h3 style="font-size:0.95rem; text-transform:uppercase; color: var(--text-muted); margin-bottom:10px;">📋 Evaluasi &amp; Feedback Per Soal</h3>
+          <div id="resReviewList"></div>
+        </div>
+      </div>
+      <div class="footer-note">Education &amp; Training Dept. © 2026</div>
+    </section>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    /* ============================================================
+       1. WEB AUDIO API ENGINE (Synthesized Racing BGM + SFX)
+    ============================================================ */
+    let audioCtx = null;
+    let bgmTimer = null;
+    let isBgmMuted = false;
+    let bgmStep = 0;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, type, duration, gainVal, startTimeOffset = 0, slideToFreq = null) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + startTimeOffset;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideToFreq) {
+        osc.frequency.exponentialRampToValueAtTime(slideToFreq, now + duration);
+      }
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playNoiseBurst(duration, gainVal, startTimeOffset = 0) {
+      if (!audioCtx) return;
+      const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.value = 3500;
+      const gain = audioCtx.createGain();
+      const now = audioCtx.currentTime + startTimeOffset;
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+    }
+
+    function startBgmLoop() {
+      initAudio();
+      if (bgmTimer || isBgmMuted) return;
+      const bassNotes = [82.41, 82.41, 98.0, 82.41, 110.0, 82.41, 123.47, 110.0];
+      const leadNotes = [329.63, 392.0, 493.88, 392.0, 440.0, 392.0, 329.63, 293.66];
+      const stepMs = 155; // upbeat racing pulse ~96 BPM 16th/8th feel
+
+      bgmTimer = setInterval(() => {
+        if (isBgmMuted || !audioCtx || audioCtx.state !== 'running') return;
+        const idx = bgmStep % 8;
+        // Driving synth bass
+        playTone(bassNotes[idx], 'sawtooth', 0.12, 0.04);
+        // Hi-hat pulse
+        if (bgmStep % 2 === 0) {
+          playNoiseBurst(0.04, 0.02);
+        }
+        // Subtle racing arpeggio lead every beat
+        if (bgmStep % 2 === 1) {
+          playTone(leadNotes[idx], 'triangle', 0.11, 0.025);
+        }
+        // Soft kick
+        if (bgmStep % 4 === 0) {
+          playTone(130, 'sine', 0.12, 0.09, 0, 42);
+        }
+        bgmStep++;
+      }, stepMs);
+    }
+
+    function stopBgmLoop() {
+      if (bgmTimer) {
+        clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+    }
+
+    function toggleBgm() {
+      initAudio();
+      isBgmMuted = !isBgmMuted;
+      const btn = document.getElementById('bgmToggleBtn');
+      if (isBgmMuted) {
+        stopBgmLoop();
+        btn.textContent = '🔇 BGM OFF';
+      } else {
+        startBgmLoop();
+        btn.textContent = '🔊 BGM ON';
+      }
+    }
+
+    function sfxClick() {
+      initAudio();
+      playTone(580, 'square', 0.05, 0.04, 0, 420);
+    }
+
+    function sfxEngineStart() {
+      initAudio();
+      playTone(75, 'sawtooth', 0.45, 0.08, 0, 210);
+      playTone(110, 'triangle', 0.35, 0.06, 0.15, 290);
+    }
+
+    function sfxCorrect() {
+      initAudio();
+      playTone(523.25, 'triangle', 0.16, 0.09, 0);
+      playTone(659.25, 'triangle', 0.16, 0.09, 0.09);
+      playTone(783.99, 'triangle', 0.28, 0.1, 0.18);
+    }
+
+    function sfxWrong() {
+      initAudio();
+      playTone(210, 'sawtooth', 0.18, 0.09, 0, 145);
+      playTone(155, 'sawtooth', 0.26, 0.09, 0.16, 110);
+    }
+
+    function sfxBadge() {
+      initAudio();
+      playTone(587.33, 'triangle', 0.12, 0.09, 0);
+      playTone(739.99, 'triangle', 0.12, 0.09, 0.08);
+      playTone(880.0, 'triangle', 0.12, 0.09, 0.16);
+      playTone(1174.66, 'triangle', 0.32, 0.11, 0.24);
+    }
+
+    function sfxFinish() {
+      initAudio();
+      playTone(440, 'triangle', 0.15, 0.08, 0);
+      playTone(554.37, 'triangle', 0.15, 0.08, 0.12);
+      playTone(659.25, 'triangle', 0.15, 0.08, 0.24);
+      playTone(880, 'triangle', 0.45, 0.11, 0.36);
+    }
+
+    /* ============================================================
+       2. CUSTOM AUTOMOTIVE SVG VISUALS
+    ============================================================ */
+    const SVGS = {
+      radiator: `<svg viewBox="0 0 420 150" xmlns="http://www.w3.org/2000/svg">
+        <rect width="420" height="150" rx="12" fill="#131926"/>
+        <rect x="40" y="25" width="120" height="100" rx="12" fill="#1f2937" stroke="#475569" stroke-width="2"/>
+        <rect x="52" y="88" width="96" height="28" rx="4" fill="#06b6d4" opacity="0.65"/>
+        <line x1="52" y1="55" x2="148" y2="55" stroke="#10b981" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="155" y="59" fill="#10b981" font-size="11" font-weight="bold">FULL</text>
+        <line x1="52" y1="84" x2="148" y2="84" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="155" y="88" fill="#ef4444" font-size="11" font-weight="bold">LOW</text>
+        <rect x="75" y="14" width="50" height="14" rx="4" fill="#334155"/>
+        <text x="220" y="58" fill="#f8fafc" font-size="14" font-weight="bold">Reservoir Air Radiator</text>
+        <text x="220" y="80" fill="#fca5a5" font-size="12">STATUS: DI BAWAH BATAS LOW</text>
+        <text x="220" y="102" fill="#94a3b8" font-size="11">Kondisi Mesin: DINGIN (Pre-Start)</text>
+      </svg>`,
+      seatbelt: `<svg viewBox="0 0 420 150" xmlns="http://www.w3.org/2000/svg">
+        <rect width="420" height="150" rx="12" fill="#131926"/>
+        <circle cx="95" cy="75" r="46" fill="#1e293b" stroke="#ef4444" stroke-width="4"/>
+        <circle cx="95" cy="48" r="10" fill="#ef4444"/>
+        <path d="M78 88 Q95 62 112 88" stroke="#ef4444" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <line x1="65" y1="56" x2="122" y2="105" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/>
+        <text x="170" y="58" fill="#f8fafc" font-size="14" font-weight="bold">Peringatan Sabuk Pengaman</text>
+        <text x="170" y="82" fill="#fcd34d" font-size="12">STATUS: BELUM TERPASANG</text>
+        <text x="170" y="104" fill="#94a3b8" font-size="11">Pengemudi terburu-buru masuk shift</text>
+      </svg>`,
+      prestartCheck: `<svg viewBox="0 0 420 150" xmlns="http://www.w3.org/2000/svg">
+        <rect width="420" height="150" rx="12" fill="#131926"/>
+        <rect x="40" y="42" width="140" height="66" rx="14" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/>
+        <circle cx="68" cy="108" r="16" fill="#0f172a" stroke="#94a3b8" stroke-width="4"/>
+        <circle cx="152" cy="108" r="16" fill="#0f172a" stroke="#94a3b8" stroke-width="4"/>
+        <text x="210" y="54" fill="#f8fafc" font-size="14" font-weight="bold">Inspeksi Pra-Start Armada</text>
+        <text x="210" y="78" fill="#67e8f9" font-size="12">• Ban &amp; Tekanan Angin</text>
+        <text x="210" y="98" fill="#67e8f9" font-size="12">• Oli, Air Radiator &amp; Rem</text>
+        <text x="210" y="118" fill="#67e8f9" font-size="12">• Kelengkapan Kabin</text>
+      </svg>`,
+      dashboard: `<svg viewBox="0 0 420 150" xmlns="http://www.w3.org/2000/svg">
+        <rect width="420" height="150" rx="12" fill="#131926"/>
+        <circle cx="95" cy="78" r="44" fill="#0f172a" stroke="#334155" stroke-width="5"/>
+        <path d="M62 96 A40 40 0 1 1 128 96" fill="none" stroke="#10b981" stroke-width="5"/>
+        <line x1="95" y1="78" x2="112" y2="52" stroke="#06b6d4" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="95" cy="78" r="5" fill="#f8fafc"/>
+        <text x="170" y="55" fill="#f8fafc" font-size="14" font-weight="bold">Panel Instrumen (Post-Start)</text>
+        <text x="170" y="78" fill="#6ee7b7" font-size="12">1. Stabilkan putaran idle</text>
+        <text x="170" y="98" fill="#6ee7b7" font-size="12">2. Pantau indikator suhu &amp; lampu</text>
+        <text x="170" y="118" fill="#6ee7b7" font-size="12">3. Cek rem &amp; visibilitas spion</text>
+      </svg>`,
+      warningDash: `<svg viewBox="0 0 420 150" xmlns="http://www.w3.org/2000/svg">
+        <rect width="420" height="150" rx="12" fill="#131926"/>
+        <polygon points="95,30 142,112 48,112" fill="rgba(239,68,68,0.2)" stroke="#ef4444" stroke-width="4" stroke-linejoin="round"/>
+        <text x="95" y="98" text-anchor="middle" fill="#ef4444" font-size="34" font-weight="bold">!</text>
+        <text x="170" y="54" fill="#fca5a5" font-size="14" font-weight="bold">ALERT: Check Engine + Suara Kasar</text>
+        <text x="170" y="78" fill="#f8fafc" font-size="12">Terdeteksi tepat setelah mesin menyala.</text>
+        <text x="170" y="102" fill="#fcd34d" font-size="11">Rekomendasi sistem: Evaluasi sebelum jalan</text>
+      </svg>`,
+      overheat: `<svg viewBox="0 0 420 150" xmlns="http://www.w3.org/2000/svg">
+        <rect width="420" height="150" rx="12" fill="#131926"/>
+        <circle cx="95" cy="82" r="46" fill="#0f172a" stroke="#334155" stroke-width="5"/>
+        <path d="M58 98 A42 42 0 0 1 112 42" fill="none" stroke="#10b981" stroke-width="6"/>
+        <path d="M112 42 A42 42 0 0 1 132 98" fill="none" stroke="#ef4444" stroke-width="7"/>
+        <line x1="95" y1="82" x2="128" y2="54" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="95" cy="82" r="5" fill="#fff"/>
+        <text x="170" y="54" fill="#fca5a5" font-size="14" font-weight="bold">Indikator Suhu Mesin Tinggi!</text>
+        <text x="170" y="78" fill="#f8fafc" font-size="12">Jarum mendekati ZONA MERAH (H)</text>
+        <text x="170" y="102" fill="#fcd34d" font-size="11">Situasi: Macet &amp; tanjakan siang hari</text>
+      </svg>`,
+      rainRoad: `<svg viewBox="0 0 420 150" xmlns="http://www.w3.org/2000/svg">
+        <rect width="420" height="150" rx="12" fill="#131926"/>
+        <polygon points="40,130 150,130 120,45 70,45" fill="#334155"/>
+        <line x1="95" y1="50" x2="95" y2="125" stroke="#f59e0b" stroke-width="3" stroke-dasharray="8 6"/>
+        <line x1="55" y1="30" x2="45" y2="55" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="115" y1="22" x2="105" y2="48" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="145" y1="35" x2="135" y2="60" stroke="#38bdf8" stroke-width="2"/>
+        <text x="180" y="54" fill="#f8fafc" font-size="14" font-weight="bold">Jalan Menurun &amp; Hujan Deras</text>
+        <text x="180" y="78" fill="#7dd3fc" font-size="12">Permukaan licin, jarak pandang turun.</text>
+        <text x="180" y="102" fill="#94a3b8" font-size="11">Terapkan teknik defensive driving</text>
+      </svg>`,
+      motoTire: `<svg viewBox="0 0 420 150" xmlns="http://www.w3.org/2000/svg">
+        <rect width="420" height="150" rx="12" fill="#131926"/>
+        <circle cx="95" cy="75" r="44" fill="#0f172a" stroke="#f59e0b" stroke-width="9"/>
+        <circle cx="95" cy="75" r="24" fill="#1e293b" stroke="#64748b" stroke-width="3"/>
+        <text x="95" y="80" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="bold">PSI LOW</text>
+        <text x="170" y="54" fill="#f8fafc" font-size="14" font-weight="bold">Cek Ban Motor Dinas</text>
+        <text x="170" y="78" fill="#fcd34d" font-size="12">Tekanan angin kurang &amp; cek keausan tapak</text>
+        <text x="170" y="102" fill="#94a3b8" font-size="11">Pisahkan: Pompa mandiri vs Hold Bengkel</text>
+      </svg>`,
+      motoChain: `<svg viewBox="0 0 420 150" xmlns="http://www.w3.org/2000/svg">
+        <rect width="420" height="150" rx="12" fill="#131926"/>
+        <circle cx="65" cy="75" r="22" fill="#1e293b" stroke="#94a3b8" stroke-width="4" stroke-dasharray="6 4"/>
+        <circle cx="135" cy="75" r="14" fill="#1e293b" stroke="#94a3b8" stroke-width="4" stroke-dasharray="5 3"/>
+        <path d="M65 53 L135 61 M65 97 Q100 112 135 89" stroke="#f59e0b" stroke-width="4" fill="none"/>
+        <text x="180" y="54" fill="#f8fafc" font-size="14" font-weight="bold">Rantai &amp; Rem Motor Dinas</text>
+        <text x="180" y="78" fill="#fca5a5" font-size="12">Rantai kendor bunyi &quot;clicking&quot;</text>
+        <text x="180" y="100" fill="#fca5a5" font-size="12">Tuas rem terasa dalam / kurang pakem</text>
+      </svg>`,
+      motoLight: `<svg viewBox="0 0 420 150" xmlns="http://www.w3.org/2000/svg">
+        <rect width="420" height="150" rx="12" fill="#131926"/>
+        <circle cx="95" cy="75" r="36" fill="#1e293b" stroke="#ef4444" stroke-width="4"/>
+        <line x1="70" y1="50" x2="120" y2="100" stroke="#ef4444" stroke-width="5"/>
+        <text x="165" y="54" fill="#f8fafc" font-size="14" font-weight="bold">Lampu Sein &amp; Rem Mati</text>
+        <text x="165" y="78" fill="#fca5a5" font-size="12">Unit akan dipakai shift padat malam</text>
+        <text x="165" y="102" fill="#94a3b8" font-size="11">Visibilitas wajib prima sebelum jalan</text>
+      </svg>`
+    };
+
+    /* ============================================================
+       3. 10 SCENARIO QUESTIONS (5 Mudah + 5 Sulit)
+    ============================================================ */
+    const QUESTIONS = [
+      {
+        id: 1,
+        phase: "Level 1: Pre-Start Mobil",
+        difficulty: "easy",
+        svg: SVGS.radiator,
+        story: "Saat pengecekan pagi sebelum menyalakan mobil operasional (mesin dingin), Anda melihat cairan di tabung reservoir air radiator berada di bawah batas LOW.",
+        question: "Apa tindakan korektif yang paling tepat?",
+        hint: "Periksa suhu mesin terlebih dahulu dan selalu sesuaikan cairan dengan spesifikasi pabrikan.",
+        options: [
+          "Menambahkan cairan pendingin/coolant sesuai spesifikasi saat mesin dingin dan mengecek kemungkinan kebocoran sebelum berangkat.",
+          "Langsung menyalakan mobil dan menunda pengisian sampai minggu depan saat jadwal servis.",
+          "Membuka tutup radiator utama secara paksa ketika mesin sudah panas nanti di perjalanan."
+        ],
+        correct: 0,
+        explanation: "Penambahan air radiator wajib dilakukan saat mesin dingin sesuai spesifikasi, sambil memastikan tidak ada kebocoran agar mesin tidak overheat di jalan."
+      },
+      {
+        id: 2,
+        phase: "Level 1: Pre-Start Mobil",
+        difficulty: "easy",
+        svg: SVGS.seatbelt,
+        story: "Tim lapangan terburu-buru mengejar jadwal meeting. Pengemudi sudah siap memutar kunci dan memasukkan gigi, padahal seatbelt belum terpasang.",
+        question: "Sebagai Fleet Readiness Coordinator, apa instruksi Anda?",
+        hint: "Prosedur keselamatan kabin wajib tuntas sebelum kendaraan mulai bergerak.",
+        options: [
+          "Meminta pengemudi dan seluruh penumpang memasang seatbelt dengan benar sebelum kendaraan dijalankan.",
+          "Membiarkan jalan dulu dan memasang seatbelt saat nanti berhenti di lampu merah pertama.",
+          "Cukup pengemudi saja yang memakai seatbelt karena penumpang belakang aman."
+        ],
+        correct: 0,
+        explanation: "Seatbelt wajib terpasang bagi pengemudi dan seluruh penumpang sebelum gigi masuk untuk meminimalkan risiko cedera serius saat pengereman mendadak atau tabrakan."
+      },
+      {
+        id: 3,
+        phase: "Level 1: Pre-Start Mobil",
+        difficulty: "easy",
+        svg: SVGS.prestartCheck,
+        story: "Sebelum menekan tombol Start Engine pada mobil dinas, Anda memiliki 3 menit untuk inspeksi visual kelayakan dasar.",
+        question: "Kombinasi pengecekan pra-start mana yang paling komprehensif?",
+        hint: "Fokus pada area luar (ban/kebocoran), ruang mesin (cairan), dan kesiapan kabin.",
+        options: [
+          "Cek kondisi & tekanan ban, kebocoran di bawah mobil, level oli/air radiator, lampu, serta posisi spion & seatbelt.",
+          "Cukup memastikan warna bodi mobil bersih dan audio Bluetooth sudah terhubung ke ponsel.",
+          "Langsung memanaskan mobil dengan menginjak pedal gas dalam-dalam selama 5 menit."
+        ],
+        correct: 0,
+        explanation: "Inspeksi pra-start memastikan faktor keselamatan (ban, lampu, seatbelt) dan kesehatan mesin (oli, radiator, kebocoran) siap sebelum ignition."
+      },
+      {
+        id: 4,
+        phase: "Level 2: Post-Start & Dash",
+        difficulty: "easy",
+        svg: SVGS.dashboard,
+        story: "Mesin mobil baru saja dinyalakan. Anda perlu memastikan seluruh sistem bekerja normal sebelum mobil dilepas (dispatch) ke lapangan.",
+        question: "Urutan pengecekan setelah menyalakan mobil yang paling tepat adalah...",
+        hint: "Biarkan putaran mesin stabil terlebih dahulu, lalu baca indikator dasbor sebelum menguji fungsi gerak.",
+        options: [
+          "Stabilkan putaran idle, pantau indikator dasbor/suhu mesin & lampu peringatan, lalu cek rem & visibilitas.",
+          "Langsung masuk gigi D/1 dan tancap gas keluar parkiran agar cepat sampai.",
+          "Matikan seluruh lampu indikator dasbor dengan mencabut sekring supaya tidak mengganggu."
+        ],
+        correct: 0,
+        explanation: "Menstabilkan idle dan memantau panel instrumen membantu mendeteksi dini anomali oli, aki, atau suhu mesin sebelum mobil diberi beban jalan."
+      },
+      {
+        id: 5,
+        phase: "Level 2: Post-Start & Dash",
+        difficulty: "hard",
+        svg: SVGS.warningDash,
+        story: "Tepat setelah mesin menyala, lampu peringatan Check Engine berkedip bersamaan dengan suara mesin yang terdengar kasar tidak normal.",
+        question: "Apa keputusan operasional terbaik Anda?",
+        hint: "Prioritaskan keselamatan dan cegah kerusakan komponen mesin yang lebih mahal.",
+        options: [
+          "Batalkan dispatch unit tersebut, matikan mesin bila perlu, dan eskalasi segera ke PIC armada/bengkel.",
+          "Tetap berangkatkan mobil dengan asumsi lampu peringatan akan hilang sendiri setelah 30 menit.",
+          "Matikan dan nyalakan ulang kunci berkali-kali lalu langsung pakai ke rute jarak jauh."
+        ],
+        correct: 0,
+        explanation: "Kombinasi lampu peringatan dan suara kasar menandakan potensi kerusakan serius. Memaksakan jalan bisa menyebabkan breakdown total dan biaya perbaikan tinggi."
+      },
+      {
+        id: 6,
+        phase: "Level 3: Road Ops Mobil",
+        difficulty: "hard",
+        svg: SVGS.overheat,
+        story: "Saat terjebak macet di jalan menanjak, jarum indikator suhu mesin mobil operasional tiba-tiba naik mendekati zona merah (H).",
+        question: "Tindakan darurat apa yang harus dilakukan pengemudi?",
+        hint: "Kurangi beban mesin dan cari lokasi berhenti yang aman tanpa langsung membuka tutup radiator panas.",
+        options: [
+          "Menepi di tempat aman, matikan beban tambahan/AC sesuai prosedur, biarkan sirkulasi/evaluasi kondisi mesin.",
+          "Terus memacu gas lebih tinggi agar cepat keluar dari kemacetan meskipun suhu di zona merah.",
+          "Berhenti mendadak dan langsung membuka tutup radiator saat mesin masih mendidih."
+        ],
+        correct: 0,
+        explanation: "Menepi aman dan mematikan beban seperti AC membantu menurunkan suhu. Membuka tutup radiator saat panas sangat berbahaya karena semburan uap/air mendidih."
+      },
+      {
+        id: 7,
+        phase: "Level 3: Road Ops Mobil",
+        difficulty: "hard",
+        svg: SVGS.rainRoad,
+        story: "Perjalanan dinas melintasi jalan menurun cukup curam dalam kondisi hujan deras. Jalan licin dan jarak pandang berkurang.",
+        question: "Tips mengendarai mobil yang paling aman pada situasi ini adalah...",
+        hint: "Hindari manuver mendadak dan manfaatkan deselerasi mesin secara wajar.",
+        options: [
+          "Kurangi kecepatan, jaga jarak aman lebih jauh, gunakan engine brake wajar, dan hindari pengereman mendadak.",
+          "Pertahankan kecepatan tinggi agar cepat tiba dan tekan rem penuh secara tiba-tiba saat mendekati tikungan.",
+          "Matikan wiper agar tidak cepat aus dan tempel rapat kendaraan di depan."
+        ],
+        correct: 0,
+        explanation: "Di jalan menurun dan basah, jarak aman ekstra dan engine brake mencegah aquaplaning, rem blong (brake fade), serta selip ban."
+      },
+      {
+        id: 8,
+        phase: "Level 4: Motor Care",
+        difficulty: "easy",
+        svg: SVGS.motoTire,
+        story: "Pengecekan harian motor dinas menunjukkan tekanan ban kurang. Anda juga harus mengecek kedalaman tapak ban sebelum menugaskan kurir.",
+        question: "Bagaimana keputusan perawatan ban motor yang tepat?",
+        hint: "Bedakan antara masalah tekanan angin ringan dengan ban yang sudah aus/botak.",
+        options: [
+          "Jika tapak masih aman, pompa sesuai standar tekanan. Jika tapak sudah aus/botak, beri Maintenance Hold untuk diganti.",
+          "Biarkan saja ban kempis supaya motor terasa lebih pendek dan nyaman dipakai jarak jauh.",
+          "Ban yang sudah botak tetap boleh dipakai survei luar kota asalkan jalannya pelan."
+        ],
+        correct: 0,
+        explanation: "Ban kurang angin yang masih bagus cukup dipompa sesuai standar. Namun ban aus/botak berisiko selip dan pecah ban sehingga wajib diberi Maintenance Hold."
+      },
+      {
+        id: 9,
+        phase: "Level 4: Motor Care",
+        difficulty: "hard",
+        svg: SVGS.motoChain,
+        story: "Motor inventaris menunjukkan dua temuan sekaligus: (1) rantai kendor/kering berbunyi 'clicking', dan (2) tuas rem terasa sangat dalam/kurang pakem.",
+        question: "Bagaimana klasifikasi tindakan yang paling akurat?",
+        hint: "Rem yang tidak pakem adalah risiko keselamatan kritis yang tidak boleh dipaksakan jalan.",
+        options: [
+          "Rantai dijadwalkan pelumasan & penyetelan; rem kurang pakem wajib dihentikan operasinya & eskalasi ke bengkel.",
+          "Keduanya diabaikan saja sampai motor benar-benar tidak bisa bergerak.",
+          "Cukup disiram air sabun agar bunyi rantai hilang dan rem langsung dipakai tugas lapangan."
+        ],
+        correct: 0,
+        explanation: "Rantai butuh perawatan/penyetelan berkala agar tidak lepas. Rem kurang pakem adalah red flag kritis yang wajib masuk bengkel sebelum unit digunakan."
+      },
+      {
+        id: 10,
+        phase: "Level 4: Motor Care",
+        difficulty: "hard",
+        svg: SVGS.motoLight,
+        story: "Menjelang shift padat sore menuju malam, lampu sein dan lampu rem motor dinas diketahui mati.",
+        question: "Apa langkah yang paling bertanggung jawab sebelum unit dipakai?",
+        hint: "Lampu sein dan rem adalah alat komunikasi keselamatan utama dengan pengendara lain.",
+        options: [
+          "Perbaiki atau ganti bohlam/komponen lampu sebelum unit berangkat agar mencegah tabrak belakang & tilang.",
+          "Tetap berangkatkan motor sambil menyuruh pengendara melambaikan tangan terus di setiap belokan.",
+          "Cukup nyalakan klakson terus-menerus sepanjang perjalanan sebagai pengganti lampu rem."
+        ],
+        correct: 0,
+        explanation: "Lampu rem dan sein yang mati sangat berbahaya terutama saat sore/malam hari. Perbaikan sebelum jalan mencegah kecelakaan dan pelanggaran lalu lintas."
+      }
+    ];
+
+    /* ============================================================
+       4. GAME STATE & CORE LOGIC
+    ============================================================ */
+    let state = {
+      name: '',
+      nik: '',
+      currentIdx: 0,
+      score: 0,
+      integrity: 100,
+      answers: [], // { qId, chosen, correct, isCorrect }
+      badges: new Set(),
+      startTime: 0,
+      elapsedSec: 0,
+      timerInterval: null
+    };
+
+    const BADGE_DEFS = [
+      { id: 'rookie', icon: '🔧', title: 'Rookie Inspector', desc: 'Tuntaskan 5 skenario Mudah' },
+      { id: 'master', icon: '🏎️', title: 'Master Coordinator', desc: 'Tuntaskan 5 skenario Sulit' },
+      { id: 'integrity', icon: '🛡️', title: 'Zero Breakdown', desc: 'Integritas Aset ≥ 80%' },
+      { id: 'champion', icon: '👑', title: 'Fleet Champion', desc: 'Skor Akhir ≥ 90' }
+    ];
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function handleGatewaySubmit(e) {
+      e.preventDefault();
+      initAudio();
+      const nama = document.getElementById('inputNama').value.trim();
+      const nik = document.getElementById('inputNik').value.trim();
+      const err = document.getElementById('gatewayError');
+
+      if (!nama || !nik) {
+        err.style.display = 'block';
+        sfxWrong();
+        return;
+      }
+      err.style.display = 'none';
+      state.name = nama;
+      state.nik = nik;
+      document.getElementById('briefUserName').textContent = nama;
+      sfxClick();
+      showScreen('screenBriefing');
+    }
+
+    function startMission() {
+      initAudio();
+      sfxEngineStart();
+      if (!isBgmMuted) {
+        startBgmLoop();
+      }
+      state.currentIdx = 0;
+      state.score = 0;
+      state.integrity = 100;
+      state.answers = [];
+      state.badges = new Set();
+      state.startTime = Date.now();
+      state.elapsedSec = 0;
+
+      document.getElementById('hudName').textContent = state.name;
+      document.getElementById('hudNik').textContent = state.nik;
+      document.getElementById('hudBar').style.display = 'flex';
+      updateHud();
+
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        state.elapsedSec = Math.floor((Date.now() - state.startTime) / 1000);
+        document.getElementById('hudTimer').textContent = formatTime(state.elapsedSec);
+      }, 1000);
+
+      renderQuestion();
+      showScreen('screenGame');
+    }
+
+    function updateHud() {
+      const total = QUESTIONS.length;
+      const done = state.answers.length;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('hudScore').textContent = state.score;
+      document.getElementById('hudIntegrity').textContent = `${state.integrity}%`;
+      document.getElementById('hudProgressPct').textContent = `${pct}% Selesai`;
+      document.getElementById('hudProgressFill').style.width = `${pct}%`;
+      const q = QUESTIONS[state.currentIdx] || QUESTIONS[QUESTIONS.length - 1];
+      document.getElementById('hudPhaseLabel').textContent = q.phase;
+    }
+
+    function renderQuestion() {
+      const q = QUESTIONS[state.currentIdx];
+      document.getElementById('qNumber').textContent = state.currentIdx + 1;
+      document.getElementById('qPhaseTag').textContent = q.phase;
+      const diffTag = document.getElementById('qDiffTag');
+      diffTag.textContent = q.difficulty === 'easy' ? 'Mudah' : 'Sulit';
+      diffTag.className = 'diff-tag ' + (q.difficulty === 'easy' ? 'diff-easy' : 'diff-hard');
+
+      document.getElementById('qVisual').innerHTML = q.svg;
+      document.getElementById('qStory').textContent = q.story;
+      document.getElementById('qText').textContent = q.question;
+
+      const hintBox = document.getElementById('qHint');
+      hintBox.textContent = `💡 Petunjuk: ${q.hint}`;
+      hintBox.classList.remove('visible');
+
+      const debrief = document.getElementById('debriefPanel');
+      debrief.classList.remove('visible', 'is-correct', 'is-wrong');
+
+      const optList = document.getElementById('qOptions');
+      optList.innerHTML = '';
+      const letters = ['A', 'B', 'C'];
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'option-btn';
+        btn.innerHTML = `<span class="option-key">${letters[idx]}</span><span>${optText}</span>`;
+        btn.onclick = () => selectOption(idx);
+        optList.appendChild(btn);
+      });
+
+      updateHud();
+    }
+
+    function toggleHint() {
+      sfxClick();
+      document.getElementById('qHint').classList.toggle('visible');
+    }
+
+    function showToast(icon, title, desc) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.innerHTML = `
+        <div style="font-size:1.8rem;">${icon}</div>
+        <div>
+          <div style="font-weight:800; color:#fde047; font-size:0.88rem;">LENCANA TERBUKA: ${title}</div>
+          <div style="font-size:0.78rem; color:#cbd5e1;">${desc}</div>
+        </div>
+      `;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function checkMidBadges() {
+      const easyCount = state.answers.filter(a => QUESTIONS.find(q => q.id === a.qId).difficulty === 'easy').length;
+      const hardCount = state.answers.filter(a => QUESTIONS.find(q => q.id === a.qId).difficulty === 'hard').length;
+
+      if (easyCount >= 5 && !state.badges.has('rookie')) {
+        state.badges.add('rookie');
+        sfxBadge();
+        showToast('🔧', 'Rookie Inspector', 'Anda telah menuntaskan 5 skenario Mudah!');
+      }
+      if (hardCount >= 5 && !state.badges.has('master')) {
+        state.badges.add('master');
+        sfxBadge();
+        showToast('🏎️', 'Master Coordinator', 'Anda telah menuntaskan 5 skenario Sulit!');
+      }
+    }
+
+    function selectOption(chosenIdx) {
+      const q = QUESTIONS[state.currentIdx];
+      const buttons = document.querySelectorAll('#qOptions .option-btn');
+      buttons.forEach(b => (b.disabled = true));
+
+      const isCorrect = chosenIdx === q.correct;
+      buttons[chosenIdx].classList.add(isCorrect ? 'correct' : 'wrong');
+      if (!isCorrect) {
+        buttons[q.correct].classList.add('correct');
+      }
+
+      if (isCorrect) {
+        state.score += 10;
+        sfxCorrect();
+      } else {
+        const drop = q.difficulty === 'hard' ? 15 : 10;
+        state.integrity = Math.max(0, state.integrity - drop);
+        sfxWrong();
+      }
+
+      state.answers.push({
+        qId: q.id,
+        chosen: chosenIdx,
+        correct: q.correct,
+        isCorrect
+      });
+
+      const debrief = document.getElementById('debriefPanel');
+      debrief.classList.add('visible', isCorrect ? 'is-correct' : 'is-wrong');
+      document.getElementById('debriefTitle').textContent = isCorrect
+        ? '✅ TEPAT! (+10 Poin Readiness)'
+        : `⚠️ KURANG TEPAT! (Integritas Aset -${q.difficulty === 'hard' ? 15 : 10}%)`;
+      document.getElementById('debriefText').textContent = q.explanation;
+
+      const nextBtn = document.getElementById('nextBtn');
+      nextBtn.textContent = state.currentIdx === QUESTIONS.length - 1
+        ? '🏁 LIHAT SHIFT REPORT & HASIL AKHIR'
+        : 'LANJUT KE SKENARIO BERIKUTNYA ➜';
+
+      updateHud();
+      checkMidBadges();
+    }
+
+    function nextQuestion() {
+      sfxClick();
+      if (state.currentIdx < QUESTIONS.length - 1) {
+        state.currentIdx++;
+        renderQuestion();
+      } else {
+        finishGame();
+      }
+    }
+
+    function finishGame() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+      sfxFinish();
+
+      if (state.integrity >= 80) state.badges.add('integrity');
+      if (state.score >= 90) state.badges.add('champion');
+
+      document.getElementById('hudBar').style.display = 'none';
+      document.getElementById('resName').textContent = state.name;
+      document.getElementById('resNik').textContent = state.nik;
+      document.getElementById('resScore').textContent = state.score;
+
+      const correctCount = state.answers.filter(a => a.isCorrect).length;
+      document.getElementById('resCorrect').textContent = `${correctCount}/10`;
+      document.getElementById('resIntegrity').textContent = `${state.integrity}%`;
+      document.getElementById('resDuration').textContent = formatTime(state.elapsedSec);
+      document.getElementById('resBadgeCount').textContent = `${state.badges.size}/${BADGE_DEFS.length}`;
+
+      const deg = Math.round((state.score / 100) * 360);
+      let ringColor = '#10b981';
+      let statusText = 'PASSED (Ready for Dispatch)';
+      let statusClass = 'status-passed';
+      let msg = '🌟 Luar biasa! Anda membuktikan ketelitian dan kepedulian tinggi terhadap keselamatan pengemudi serta keawetan armada perusahaan. Pertahankan standar inspeksi ini di setiap shift!';
+
+      if (state.score < 65) {
+        ringColor = '#ef4444';
+        statusText = 'FAILED (Remedial Required)';
+        statusClass = 'status-failed';
+        msg = '💪 Jangan berkecil hati! Setiap ahli keselamatan memulai dari proses belajar. Pelajari kembali feedback di bawah ini lalu coba ulang shift untuk meningkatkan kesiapan armada Anda.';
+      } else if (state.score < 80) {
+        ringColor = '#f59e0b';
+        statusText = 'CONDITIONAL (Needs Refresher)';
+        statusClass = 'status-conditional';
+        msg = '👍 Usaha yang bagus! Anda sudah memahami sebagian besar prosedur. Sedikit penyegaran pada beberapa skenario kritis akan membawa Anda ke status Ready for Dispatch.';
+      }
+
+      document.getElementById('scoreRing').style.background = `conic-gradient(${ringColor} ${deg}deg, #242d3e ${deg}deg)`;
+      const chip = document.getElementById('resStatusChip');
+      chip.textContent = statusText;
+      chip.className = `status-chip ${statusClass}`;
+      document.getElementById('resReinforcement').textContent = msg;
+
+      // Dynamic Closing Banner based on exact number of correct answers
+      const closingBanner = document.getElementById('closingBanner');
+      const closingIcon = document.getElementById('closingIcon');
+      const closingTierBadge = document.getElementById('closingTierBadge');
+      const closingMessage = document.getElementById('closingMessage');
+
+      closingBanner.classList.remove('tier-master', 'tier-ready', 'tier-caution', 'tier-refresher');
+      if (correctCount >= 9) {
+        closingBanner.classList.add('tier-master');
+        closingIcon.textContent = '🏆';
+        closingTierBadge.textContent = 'Fleet Master (9–10 Benar)';
+        closingMessage.textContent = 'Luar biasa! Insting keselamatanmu setajam pro—hati-hati di jalan, Pengemudi handal!';
+      } else if (correctCount >= 7) {
+        closingBanner.classList.add('tier-ready');
+        closingIcon.textContent = '🛡️';
+        closingTierBadge.textContent = 'Road Ready (7–8 Benar)';
+        closingMessage.textContent = 'Solid! Dasar perawatan dan keputusanmu sudah aman—hati-hati di jalan, Pengemudi handal!';
+      } else if (correctCount >= 5) {
+        closingBanner.classList.add('tier-caution');
+        closingIcon.textContent = '⚠️';
+        closingTierBadge.textContent = 'Caution Zone (5–6 Benar)';
+        closingMessage.textContent = 'Hampir pas! Cek ulang poin suhu dan rem sebelum gas pol—tetap waspada dan hati-hati di jalan!';
+      } else {
+        closingBanner.classList.add('tier-refresher');
+        closingIcon.textContent = '🔧';
+        closingTierBadge.textContent = 'Pit Stop Refresher (0–4 Benar)';
+        closingMessage.textContent = 'Waktunya pit stop! Ulangi alur pra-start dan cek motor agar armada tetap aman di lapangan.';
+      }
+
+      // Badges Showcase
+      const badgesGrid = document.getElementById('resBadgesGrid');
+      badgesGrid.innerHTML = '';
+      BADGE_DEFS.forEach(b => {
+        const unlocked = state.badges.has(b.id);
+        const div = document.createElement('div');
+        div.className = `badge-card ${unlocked ? 'unlocked' : ''}`;
+        div.style.opacity = unlocked ? '1' : '0.45';
+        div.innerHTML = `
+          <div class="badge-icon">${b.icon}</div>
+          <div class="badge-title">${b.title}</div>
+          <div class="badge-desc">${unlocked ? 'TERBUKA' : b.desc}</div>
+        `;
+        badgesGrid.appendChild(div);
+      });
+
+      // Review List
+      const reviewList = document.getElementById('resReviewList');
+      reviewList.innerHTML = '';
+      state.answers.forEach((ans, idx) => {
+        const q = QUESTIONS.find(item => item.id === ans.qId);
+        const el = document.createElement('div');
+        el.className = `review-item ${ans.isCorrect ? 'ok' : 'err'}`;
+        el.innerHTML = `
+          <div style="font-weight:700; margin-bottom:4px;">
+            ${ans.isCorrect ? '✅' : '❌'} Soal ${idx + 1} — ${q.phase}
+          </div>
+          <div style="color:#cbd5e1; margin-bottom:4px;">${q.question}</div>
+          <div style="font-size:0.82rem; color:${ans.isCorrect ? '#6ee7b7' : '#fca5a5'};">
+            Jawaban Anda: ${q.options[ans.chosen]}
+          </div>
+          ${!ans.isCorrect ? `<div style="font-size:0.82rem; color:#6ee7b7; margin-top:2px;">Jawaban Benar: ${q.options[q.correct]}</div>` : ''}
+          <div style="font-size:0.8rem; color:#94a3b8; margin-top:6px;">
+            <strong>Feedback:</strong> ${q.explanation}
+          </div>
+        `;
+        reviewList.appendChild(el);
+      });
+
+      showScreen('screenResult');
+    }
+  </script>
+</body>
+</html>
